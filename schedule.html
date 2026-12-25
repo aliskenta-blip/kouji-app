@@ -99,6 +99,37 @@ body{font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:va
 #notePal .np-row{display:flex;gap:6px;margin-top:8px}
 #notePal .np-b{flex:1;position:relative;text-align:center;padding:7px 0;border-radius:6px;background:#eceff1;color:#37474f;font-size:12px;font-weight:700;cursor:pointer}
 #notePal .np-b input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+/* ★班別売上 */
+.sl-head{padding:14px 16px 8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+.sl-head b{font-size:15px;color:var(--nav)}
+.sl-ctl input,.sl-ctl select{padding:5px 8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;font-family:inherit}
+.sl-unit{color:#666;font-size:12px}
+#slBody{padding:0 16px 40px}
+.sl-scroll{overflow-x:auto;background:#fff;border:1px solid #cfd8dc;border-radius:8px}
+.sl-t{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.sl-t th,.sl-t td{border-bottom:1px solid #e0e0e0;padding:8px 12px;text-align:right;white-space:nowrap}
+.sl-t th{background:#37474f;color:#fff;font-size:12px}
+.sl-t .sl-n{text-align:left;position:sticky;left:0;background:#fff;font-weight:700;border-right:1px solid #cfd8dc}
+.sl-t th.sl-n{background:#37474f}
+.sl-dot{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.sl-v{cursor:pointer}.sl-v:hover{background:#e3f2fd}.sl-v.on{background:#bbdefb;font-weight:700}
+.sl-0{color:#b0bec5}.sl-s{font-weight:700;background:#f5f7f8}
+.sl-t tfoot td,.sl-t tfoot .sl-n{font-weight:700;background:#eceff1;border-bottom:none;border-top:2px solid #90a4ae}
+.sl-det{background:#e3f2fd;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:13px;max-width:640px}
+.sl-det div{display:flex;gap:10px;padding:4px 0;border-top:1px solid #bbdefb}.sl-det div:first-of-type{margin-top:6px}
+.sl-det span{flex:1}.sl-det em{font-style:normal;color:#546e7a;font-size:12px}
+.sl-sec{font-size:14px;font-weight:700;color:var(--nav);margin:20px 0 8px}.sl-sec small{font-weight:400;color:#666;margin-left:10px;font-size:12px}
+.sl-warn{background:#fff3e0;color:#8a3b00;border:1px solid #ffb74d;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:13px;font-weight:700}
+.sl-note{color:#555;font-size:12px;line-height:1.7;margin-top:10px}
+.sl-c{background:#fff;border:1px solid #cfd8dc;border-radius:8px;padding:10px 14px;margin-bottom:6px;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;font-size:13px}
+.sl-c.wait{border-color:#ffb74d}
+.sl-cn{font-weight:700;min-width:180px}.sl-cn small{display:block;font-weight:400;color:#666;font-size:12px}
+.sl-in{display:flex;gap:12px;flex-wrap:wrap}.sl-in label{display:flex;align-items:center;gap:4px;font-weight:700}
+.sl-in small{font-weight:400;color:#777;font-size:11px}.sl-in i{font-style:normal;color:#666;font-size:12px;font-weight:400}
+.sl-in input{width:84px;padding:6px 8px;border:1.5px solid #b0bec5;border-radius:6px;font-size:14px;text-align:right;font-family:inherit}
+.sl-r{color:#444}.sl-r .ng{color:#c62828;font-weight:700}.sl-r .ok{color:#2e7d32}
+.sl-r button{margin-left:6px;padding:6px 10px;border:none;border-radius:6px;background:#1565c0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+@media print{.sl-in input{border:none!important;width:60px!important;padding:0!important}.sl-in input::placeholder{color:transparent}.sl-c,.sl-t tr{break-inside:avoid}.sl-scroll{overflow:visible!important}}
 /* 範囲選択印刷モード */
 .sch-wrap.sel-mode,.sch-wrap.sel-mode td,.sch-wrap.sel-mode th{cursor:cell!important}
 .sch-table td.day.sel-hi::after{content:'';position:absolute;inset:0;background:rgba(230,81,0,.35);pointer-events:none;z-index:2}
@@ -200,6 +231,7 @@ body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-
 <div class="tabs">
 <div class="tab on" onclick="swTab('sch')">📋 工程表</div>
 <div class="tab" onclick="swTab('bill')">💰 請求可能 <span id="billBadge" style="background:#e53935;color:#fff;border-radius:10px;padding:1px 7px;font-size:10px;margin-left:4px"></span></div>
+<div class="tab" onclick="swTab('sales')">📊 班別売上</div>
 </div>
 <div id="p-sch" class="panel on">
 <div class="legend" id="legendBar"></div>
@@ -225,6 +257,15 @@ body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-
 <button type="button" onclick="zoomStep(1)" title="拡大">＋</button>
 <span class="zoom-pct" id="zoomPct" onclick="setZoom(1)" title="クリックで100%に戻す">100%</span>
 </div>
+</div>
+<div id="p-sales" class="panel">
+<div class="sl-head">
+<b>📊 班別・月別の売上（予測）</b>
+<span class="sl-ctl no-print"><input type="month" id="slFrom" onchange="renderSales()"> から
+<select id="slCount" onchange="renderSales()"><option value="3">3ヶ月</option><option value="6" selected>6ヶ月</option><option value="12">1年</option></select></span>
+<span class="sl-unit">単位：万円</span>
+</div>
+<div id="slBody"></div>
 </div>
 <div id="p-bill" class="panel">
 <div style="padding:16px 16px 8px;font-size:15px;font-weight:700;color:var(--nav)">💰 請求可能現場</div>
@@ -433,11 +474,12 @@ if(!e){e=document.createElement('div');e.id='syncMsg';e.className='no-print';doc
 e.textContent=t;
 }
 /* 入力・ドラッグ・印刷の途中は、ほかの端末の変更で画面を描き直さない（終わったら描く） */
-function drawBusy(){return !!(document.querySelector('#schTable input')||dragState||resizeState||selMode||printOverride||_schPrinting);}
+function drawBusy(){return !!(document.querySelector('#schTable input')||document.querySelector('#slBody input:focus')||dragState||resizeState||selMode||printOverride||_schPrinting);}
 function drawRemote(){
 if(drawBusy()){_needDraw=true;return;}
 _needDraw=false;initView();applyCW();renderLegend();render();
 if(document.getElementById('p-bill').classList.contains('on'))renderBillable();
+if(salesOn())renderSales();
 if(document.getElementById('holPop').style.display==='flex')renderHolList();
 }
 setInterval(()=>{if(_needDraw&&!drawBusy())drawRemote();},300);
@@ -581,7 +623,91 @@ if(!holidayCache[y])holidayCache[y]=getHolidays(y);
 return !!holidayCache[y][ds];
 }
 function isCompHol(ds){return (D.companyHolidays||[]).includes(ds);}
-function swTab(t){document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('on',i===(t==='sch'?0:1)));document.getElementById('p-sch').classList.toggle('on',t==='sch');document.getElementById('p-bill').classList.toggle('on',t==='bill');if(t==='bill')renderBillable();}
+function swTab(t){
+const ts=['sch','bill','sales'];
+document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('on',ts[i]===t));
+ts.forEach(k=>document.getElementById('p-'+k).classList.toggle('on',k===t));
+if(t==='bill')renderBillable();
+if(t==='sales')renderSales();
+}
+/* === ★班別・月別の売上（予測）（2026-12-25） ===
+   ・塗りが1つの月に収まる現場 → 金額（受注金額）をその月に全額
+   ・塗りが月をまたぐ現場 → 入れない。出来高金額（task.deki={'2027-01':50,…} 万円）を入れた月だけ、その額が乗る
+   ・出来高が1つでも入っている現場は、出来高の額だけで数える（満額とは二重にしない）
+   ・1つの現場に班が複数 → その月に塗った日数で割る（その月に塗りが無ければ全体の日数）
+   ・請求済の現場も売上なので含める */
+let _slOpen=null;
+function yen(v){return v==null||v===''||isNaN(parseFloat(v))?0:parseFloat(v);}
+function fmtMan(v){return (Math.round(v*10)/10).toLocaleString('ja-JP',{maximumFractionDigits:1});}
+function ymLabel(m,withY){const [y,x]=m.split('-');return (withY?y+'年':'')+parseInt(x)+'月';}
+function addYm(m,n){const [y,x]=m.split('-').map(Number),k=y*12+x-1+n;return Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');}
+function salesInfo(t){
+const bars=D.bars[t.id]||{},by={},all={};let days=0;
+Object.keys(bars).forEach(ds=>{const m=ds.slice(0,7),k=D.teams.some(x=>x.id===bars[ds])?bars[ds]:'';
+(by[m]=by[m]||{})[k]=(by[m][k]||0)+1;all[k]=(all[k]||0)+1;days++;});
+const months=Object.keys(by).sort(),deki={};
+Object.keys(t.deki||{}).forEach(m=>{const v=yen(t.deki[m]);if(v)deki[m]=v;});
+const hasDeki=Object.keys(deki).length>0,amount=yen(t.amount);
+const span=months.length>1;
+const add={};   // {月:金額}
+if(hasDeki)Object.assign(add,deki);else if(months.length===1&&amount)add[months[0]]=amount;
+const parts=[];
+Object.keys(add).forEach(m=>{const w=by[m]||(days?all:{'':1}),sum=Object.values(w).reduce((a,b)=>a+b,0);
+Object.keys(w).forEach(k=>parts.push({m,team:k,v:add[m]*w[k]/sum,days:w[k],shared:Object.keys(w).length>1,deki:hasDeki}));});
+const dekiSum=Object.values(deki).reduce((a,b)=>a+b,0);
+return {t,by,months,span,deki,hasDeki,dekiSum,amount,parts,days};
+}
+function salesOn(){return document.getElementById('p-sales').classList.contains('on');}
+function renderSales(){
+const f=document.getElementById('slFrom');
+if(!f.value){const n=new Date(),now=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'),v=document.getElementById('startMonth').value||now;f.value=v<now?v:now;}
+const ms=[];for(let i=0;i<parseInt(document.getElementById('slCount').value);i++)ms.push(addYm(f.value,i));
+const infos=D.tasks.map(salesInfo);
+const cell={};   // 'team|month' -> [{...}]
+infos.forEach(o=>o.parts.forEach(p=>{(cell[p.team+'|'+p.m]=cell[p.team+'|'+p.m]||[]).push(Object.assign({name:o.t.name},p));}));
+const sum=a=>(a||[]).reduce((x,p)=>x+p.v,0);
+const rows=D.teams.map(t=>({id:t.id,name:t.name,color:t.color}));
+if(ms.some(m=>cell['|'+m]))rows.push({id:'',name:'班なし',color:'#ccc'});
+const yr=(m,i)=>i===0||m.endsWith('-01');
+let h='<div class="sl-scroll"><table class="sl-t"><thead><tr><th class="sl-n">班</th>'+ms.map((m,i)=>`<th>${ymLabel(m,yr(m,i))}</th>`).join('')+'<th>計</th></tr></thead><tbody>';
+rows.forEach(r=>{let tot=0;
+h+=`<tr><td class="sl-n"><span class="sl-dot" style="background:${r.color}"></span>${escAttr(r.name)}</td>`+ms.map(m=>{const v=sum(cell[r.id+'|'+m]);tot+=v;const k=r.id+'|'+m;
+return v?`<td class="sl-v${_slOpen===k?' on':''}" onclick="_slOpen=_slOpen==='${k}'?null:'${k}';renderSales()">${fmtMan(v)}</td>`:'<td class="sl-0">–</td>';}).join('')+`<td class="sl-s">${tot?fmtMan(tot):'–'}</td></tr>`;});
+let gt=0;
+h+='</tbody><tfoot><tr><td class="sl-n">合計</td>'+ms.map(m=>{const v=rows.reduce((a,r)=>a+sum(cell[r.id+'|'+m]),0);gt+=v;return `<td>${v?fmtMan(v):'–'}</td>`;}).join('')+`<td>${gt?fmtMan(gt):'–'}</td></tr></tfoot></table></div>`;
+if(!D.teams.length)h='<div class="sl-note">班を登録すると、ここに班ごとの売上が出ます。</div>';
+if(_slOpen&&cell[_slOpen]&&ms.includes(_slOpen.split('|')[1])){const [tid,m]=_slOpen.split('|'),r=rows.find(x=>x.id===tid);
+if(r)h+=`<div class="sl-det"><b>${escAttr(r.name)}　${ymLabel(m,true)}の内訳</b>`+cell[_slOpen].slice().sort((a,b)=>b.v-a.v).map(p=>`<div><span>${escAttr(p.name)}</span><em>${p.deki?'出来高':'満額'}${p.shared?'・日数割（'+p.days+'日分）':''}</em><b>${fmtMan(p.v)}</b></div>`).join('')+'</div>';}
+/* 出来高の入力 */
+const inR=o=>o.months.concat(Object.keys(o.deki)).some(m=>ms.includes(m));
+const sp=infos.filter(o=>(o.span||o.hasDeki)&&inR(o));
+const wait=sp.filter(o=>!o.hasDeki);
+h+=`<div class="sl-sec">月をまたぐ現場（${sp.length}件）<small>出来高金額を入れた月だけ、上の表に乗ります</small></div>`;
+if(wait.length)h+=`<div class="sl-warn">まだ表に入っていない現場：${wait.length}件（受注金額の合計 ${fmtMan(wait.reduce((a,o)=>a+o.amount,0))}万円）</div>`;
+if(!sp.length)h+='<div class="sl-note">この期間に月をまたぐ現場はありません。</div>';
+sp.forEach(o=>{
+const mm=[...new Set(o.months.concat(Object.keys(o.deki)))].sort(),rest=o.amount-o.dekiSum,last=o.months[o.months.length-1]||mm[mm.length-1];
+h+=`<div class="sl-c${o.hasDeki?'':' wait'}"><div class="sl-cn">${escAttr(o.t.name)}<small>受注 ${o.amount?fmtMan(o.amount)+'万':'金額が空'}</small></div><div class="sl-in">`
++mm.map(m=>`<label>${ymLabel(m,m.slice(0,4)!==ms[0].slice(0,4))}<small>${Object.values(o.by[m]||{}).reduce((a,b)=>a+b,0)}日</small><input type="number" step="any" inputmode="decimal" data-k="${o.t.id}|${m}" value="${o.deki[m]||''}" placeholder="出来高" onchange="setDeki('${o.t.id}','${m}',this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing)this.blur()"><i>万</i></label>`).join('')
++'</div><div class="sl-r">'+(!o.amount?'':rest<-0.0001?`<span class="ng">受注金額を ${fmtMan(-rest)}万 超えています</span>`:rest<0.0001?'<span class="ok">残りなし</span>':`残り ${fmtMan(rest)}万 <button class="no-print" onclick="restDeki('${o.t.id}','${last}')">残りを${ymLabel(last)}に入れる</button>`)+'</div></div>';
+});
+const noAmt=infos.filter(o=>!o.amount&&!o.hasDeki&&inR(o)&&!o.span),noBar=infos.filter(o=>!o.days&&!o.hasDeki&&o.amount&&!o.t.billed);
+if(noAmt.length)h+=`<div class="sl-note">金額が空で表に入っていない現場：${noAmt.map(o=>escAttr(o.t.name)).join('、')}</div>`;
+if(noBar.length)h+=`<div class="sl-note">日程をまだ塗っていない現場：${noBar.length}件（${fmtMan(noBar.reduce((a,o)=>a+o.amount,0))}万円）— ${noBar.map(o=>escAttr(o.t.name)).join('、')}</div>`;
+h+='<div class="sl-note sl-how">塗りが1つの月に収まる現場は受注金額をその月に全額。班が複数の現場は塗った日数で割っています。数字を押すと内訳が出ます。</div>';
+document.getElementById('slBody').innerHTML=h;
+}
+/* 入力のあと描き直しても、次に移った入力欄からカーソルが外れないようにする */
+function redrawSales(){setTimeout(()=>{if(!salesOn())return;const a=document.activeElement,k=a&&a.dataset?a.dataset.k:null;renderSales();
+if(k){const n=[...document.querySelectorAll('#slBody input')].find(x=>x.dataset.k===k);if(n){n.focus();n.select();}}},0);}
+function setDeki(id,m,val){
+const t=D.tasks.find(x=>x.id===id);if(!t)return;
+const v=Math.round(yen(val)*10000)/10000;
+if(v>0){if(!isObj(t.deki))t.deki={};t.deki[m]=v;}
+else if(isObj(t.deki)){delete t.deki[m];if(!Object.keys(t.deki).length)delete t.deki;}
+sv();redrawSales();
+}
+function restDeki(id,m){const t=D.tasks.find(x=>x.id===id);if(!t)return;const o=salesInfo(t),r=o.amount-o.dekiSum;if(r>0)setDeki(id,m,(o.deki[m]||0)+r);}
 function renderLegend(){const el=document.getElementById('legendBar');el.innerHTML=D.teams.map(t=>`<div class="legend-item" onclick="editTeam('${t.id}')"><div class="dot" style="background:${t.color}"></div><span>${t.name}</span></div>`).join('')+`<div class="legend-add" onclick="addTeam()">＋ 班追加</div>`;const ps=document.getElementById('paintTeam');const cv=ps.value;ps.innerHTML='<option value="">— 塗り班 —</option>'+D.teams.map(t=>`<option value="${t.id}" style="color:${t.color}"${t.id===cv?' selected':''}>${t.name}</option>`).join('');}
 function getDays(y,m){return new Date(y,m+1,0).getDate();}
 function escAttr(s){return String(s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
@@ -951,7 +1077,7 @@ window.addEventListener('beforeprint',optimizeBillPrint);
 let printOverride=null;
 let selMode=false,selAnchor=null,selRect=null,selIds=[];
 function printCurrent(){
-if(document.getElementById('p-bill').classList.contains('on')){window.print();return;}
+if(document.getElementById('p-bill').classList.contains('on')||salesOn()){window.print();return;}
 if(!D.tasks.filter(t=>!t.billed).length){alert('印刷する現場がありません');return;}
 document.getElementById('printPop').style.display='flex';
 }
