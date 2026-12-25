@@ -130,6 +130,7 @@ body{font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:va
 .sl-in{display:flex;gap:12px;flex-wrap:wrap}.sl-in label{display:flex;align-items:center;gap:4px;font-weight:700}
 .sl-in small{font-weight:400;color:#777;font-size:11px}.sl-in i{font-style:normal;color:#666;font-size:12px;font-weight:400}
 .sl-in input{width:84px;padding:6px 8px;border:1.5px solid #b0bec5;border-radius:6px;font-size:14px;text-align:right;font-family:inherit}
+.sl-w{order:9;width:100%;color:#555;font-size:12px}
 .sl-r{color:#444}.sl-r .ng{color:#c62828;font-weight:700}.sl-r .ok{color:#2e7d32}
 .sl-r button{margin-left:6px;padding:6px 10px;border:none;border-radius:6px;background:#1565c0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 @media print{.sl-in input{border:none!important;width:60px!important;padding:0!important}.sl-in input::placeholder{color:transparent}.sl-c,.sl-t tr{break-inside:avoid}.sl-scroll{overflow:visible!important}}
@@ -735,8 +736,8 @@ function ymLabel(m,withY){const [y,x]=m.split('-');return (withY?y+'年':'')+par
 function addYm(m,n){const [y,x]=m.split('-').map(Number),k=y*12+x-1+n;return Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');}
 function salesInfo(t){
 const bars=D.bars[t.id]||{},by={},all={};let days=0;
-const off=new Set(D.teams.filter(teamOff).map(x=>x.id));
-Object.keys(bars).forEach(ds=>{if(off.has(bars[ds]))return;const m=ds.slice(0,7),k=D.teams.some(x=>x.id===bars[ds])?bars[ds]:'';
+const work=new Set(D.teams.filter(x=>!teamOff(x)).map(x=>x.id));
+Object.keys(bars).forEach(ds=>{if(!work.has(bars[ds]))return;const m=ds.slice(0,7),k=bars[ds];
 (by[m]=by[m]||{})[k]=(by[m][k]||0)+1;all[k]=(all[k]||0)+1;days++;});
 const months=Object.keys(by).sort(),deki={};
 Object.keys(t.deki||{}).forEach(m=>{const v=yen(t.deki[m]);if(v)deki[m]=v;});
@@ -749,6 +750,12 @@ Object.keys(add).forEach(m=>{const w=by[m]||(days?all:{'':1}),sum=Object.values(
 Object.keys(w).forEach(k=>parts.push({m,team:k,v:add[m]*w[k]/sum,days:w[k],shared:Object.keys(w).length>1,deki:hasDeki}));});
 const dekiSum=Object.values(deki).reduce((a,b)=>a+b,0);
 return {t,by,months,span,deki,hasDeki,dekiSum,amount,parts,days};
+}
+/* ★その月のどこに、どの班の塗りがあるか（例：10/3〜15 SKS班）。工程表の画面に出ていない月の塗りも分かるように */
+function paintWhere(t,m){
+const b=D.bars[t.id]||{},f=ds=>parseInt(ds.slice(5,7))+'/'+parseInt(ds.slice(8));
+return D.teams.filter(x=>!teamOff(x)).map(x=>{const d=Object.keys(b).filter(ds=>ds.slice(0,7)===m&&b[ds]===x.id).sort();
+return d.length?f(d[0])+(d.length>1?'〜'+f(d[d.length-1]):'')+' '+x.name:'';}).filter(Boolean).join('、');
 }
 function salesOn(){return document.getElementById('p-sales').classList.contains('on');}
 function renderSales(){
@@ -782,12 +789,12 @@ sp.forEach(o=>{
 const mm=[...new Set(o.months.concat(Object.keys(o.deki)))].sort(),rest=o.amount-o.dekiSum,last=o.months[o.months.length-1]||mm[mm.length-1];
 h+=`<div class="sl-c${o.hasDeki?'':' wait'}"><div class="sl-cn">${escAttr(o.t.name)}<small>受注 ${o.amount?fmtMan(o.amount)+'万':'金額が空'}</small></div><div class="sl-in">`
 +mm.map(m=>`<label>${ymLabel(m,m.slice(0,4)!==ms[0].slice(0,4))}<small>${Object.values(o.by[m]||{}).reduce((a,b)=>a+b,0)}日</small><input type="number" step="any" inputmode="decimal" data-k="${o.t.id}|${m}" value="${o.deki[m]||''}" placeholder="出来高" onchange="setDeki('${o.t.id}','${m}',this.value)" onkeydown="if(event.key==='Enter'&&!event.isComposing)this.blur()"><i>万</i></label>`).join('')
-+'</div><div class="sl-r">'+(!o.amount?'':rest<-0.0001?`<span class="ng">受注金額を ${fmtMan(-rest)}万 超えています</span>`:rest<0.0001?'<span class="ok">残りなし</span>':`残り ${fmtMan(rest)}万 <button class="no-print" onclick="restDeki('${o.t.id}','${last}')">残りを${ymLabel(last)}に入れる</button>`)+'</div></div>';
++`</div><div class="sl-w">塗り：${o.months.map(m=>escAttr(paintWhere(o.t,m))).join(' ／ ')||'なし'}</div>`+'<div class="sl-r">'+(!o.amount?'':rest<-0.0001?`<span class="ng">受注金額を ${fmtMan(-rest)}万 超えています</span>`:rest<0.0001?'<span class="ok">残りなし</span>':`残り ${fmtMan(rest)}万 <button class="no-print" onclick="restDeki('${o.t.id}','${last}')">残りを${ymLabel(last)}に入れる</button>`)+'</div></div>';
 });
 const noAmt=infos.filter(o=>!o.amount&&!o.hasDeki&&inR(o)&&!o.span),noBar=infos.filter(o=>!o.days&&!o.hasDeki&&o.amount&&!o.t.billed);
 if(noAmt.length)h+=`<div class="sl-note">金額が空で表に入っていない現場：${noAmt.map(o=>escAttr(o.t.name)).join('、')}</div>`;
-if(noBar.length)h+=`<div class="sl-note">日程をまだ塗っていない現場：${noBar.length}件（${fmtMan(noBar.reduce((a,o)=>a+o.amount,0))}万円）— ${noBar.map(o=>escAttr(o.t.name)).join('、')}</div>`;
-h+='<div class="sl-note sl-how">塗りが1つの月に収まる現場は受注金額をその月に全額。班が複数の現場は塗った日数で割っています。休みの塗りは数えません。数字を押すと内訳が出ます。</div>';
+if(noBar.length)h+=`<div class="sl-note">班の日程をまだ塗っていない現場：${noBar.length}件（${fmtMan(noBar.reduce((a,o)=>a+o.amount,0))}万円）— ${noBar.map(o=>escAttr(o.t.name)).join('、')}</div>`;
+h+='<div class="sl-note sl-how">塗りが1つの月に収まる現場は受注金額をその月に全額。班が複数の現場は塗った日数で割っています。休みと乗込の塗りは数えません。数字を押すと内訳が出ます。</div>';
 document.getElementById('slBody').innerHTML=h;
 }
 /* 入力のあと描き直しても、次に移った入力欄からカーソルが外れないようにする */
@@ -988,10 +995,10 @@ ${cntShow?`<th class="left-hdr" data-col="dump" style="min-width:${w.dump}px" ti
 months.forEach(mo=>{mo.days.forEach(d=>{const cls=d.today?' today':d.sun||d.hol||d.chol?' sun':d.sat?' sat':'';h+=`<th class="day-num${cls}">${d.d}</th>`;});});h+='</tr>';
 h+='<tr><th colspan="'+nLeft+'" class="top-left" style="font-size:8px"></th>';
 months.forEach(mo=>{mo.days.forEach(d=>{const cls=d.sun||d.hol||d.chol?' sun':d.sat?' sat':'';h+=`<th class="dow${cls}">${DOW[d.dow]}</th>`;});});h+='</tr></thead><tbody>';
-const offIds=new Set(D.teams.filter(teamOff).map(t=>t.id));
+const workIds=new Set(D.teams.filter(t=>!teamOff(t)).map(t=>t.id));   // 作業の班だけ（休み・目印・消した班は数えない）
 const oneLab=blockLabels(active,months);
 active.forEach(task=>{
-const paintedDays=Object.values(D.bars[task.id]||{}).filter(k=>!offIds.has(k)).length;
+const paintedDays=Object.values(D.bars[task.id]||{}).filter(k=>workIds.has(k)).length;
 const nameClass=task.completed?'s-done':(task.dekidaka?'s-deki':'');
 const nameInlineColor=task.completed?`color:${sc.completed}`:(task.dekidaka?`color:${sc.dekidaka}`:'');
 const nameStyle=nameInlineColor?`${nameInlineColor};font-weight:700`:'';
@@ -1420,7 +1427,8 @@ if(field==='note'){pal=openNotePal(t,inp,finish);document.addEventListener('poin
    設定していない班は名前で決める：「休」で始まれば まとめて1つ・作業に数えない */
 function isRest(n){return /^\s*(休|お?盆休|正月休|年末年始)/.test(n||'');}
 function teamLbl(t){return ['week','one','none'].includes(t.lbl)?t.lbl:(isRest(t.name)?'one':'week');}
-function teamOff(t){return typeof t.off==='boolean'?t.off:isRest(t.name);}
+/* ★「乗込」で始まる塗りは予定の目印。班の作業ではないので、工期と売上に数えない（2026-12-25） */
+function teamOff(t){return typeof t.off==='boolean'?t.off:isRest(t.name)||/^\s*乗り?込/.test(t.name||'');}
 let _tmTouch={};
 function teamOptShow(){
 const t=Object.assign({},D.teams.find(x=>x.id===editingTeamId)||{},{name:document.getElementById('tm_name').value});
