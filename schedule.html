@@ -134,7 +134,10 @@ body{font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:va
 @media print{.sl-in input{border:none!important;width:60px!important;padding:0!important}.sl-in input::placeholder{color:transparent}.sl-c,.sl-t tr{break-inside:avoid}.sl-scroll{overflow:visible!important}}
 /* ★塗りの中の班名 */
 .sch-table td.day .bar-l{position:absolute;left:0;top:0;bottom:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;white-space:nowrap;font-weight:700;line-height:1;font-size:min(13px,calc(var(--day-w,28px)*var(--r)))}
-@media print{.sch-table td.day .bar-l{font-size:min(16px,calc(var(--p-day-w,16px)*var(--r)))!important}
+.sch-table td.day .bar-l.blk{bottom:auto;overflow:visible;font-size:min(24px,calc(var(--day-w,28px)*var(--r)*.9),calc(20px*var(--h)))}
+.sch-table td.day .bar-l.blk span{padding:.15em .1em;border-radius:3px}
+@media print{.sch-table td.day .bar-l.blk{font-size:min(26px,calc(var(--p-day-w,16px)*var(--r)*.9),calc(var(--p-row-h,18px)*var(--h)*.7))!important}
+.sch-table td.day .bar-l:not(.blk){font-size:min(16px,calc(var(--p-day-w,16px)*var(--r)))!important}
 .sch-table td.day .bar-l.one{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:0;font-size:min(14px,calc(var(--p-day-w,16px)*.75),calc(var(--p-row-h,18px)*.42))!important}}
 /* 範囲選択印刷モード */
 .sch-wrap.sel-mode,.sch-wrap.sel-mode td,.sch-wrap.sel-mode th{cursor:cell!important}
@@ -158,6 +161,8 @@ body{font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:va
 #tm_colors{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 #tm_colors .co{width:auto;height:36px;border:1px solid rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;line-height:1.1;overflow:hidden;padding:0 2px}
 #tm_colors .co span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-off{display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;font-size:13px;font-weight:700;cursor:pointer}
+.tm-off input{width:18px;height:18px;flex:none;margin-top:1px}.tm-off small{display:block;font-weight:400;color:#666;font-size:11px;margin-top:2px}
 #tm_colors .tm-more{grid-column:1/-1;position:relative;text-align:center;padding:8px 0;margin:0;border-radius:6px;background:#eceff1;color:#37474f;font-size:12px;cursor:pointer}
 #tm_colors .tm-more input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
 /* 請求可能カード（画面表示） */
@@ -308,7 +313,9 @@ body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-
 <div class="popup-ov" id="teamPop" style="display:none" onclick="if(event.target===this)this.style.display='none'">
 <div class="popup">
 <h3>班の追加・編集</h3>
-<div class="fg"><label>班名 *</label><input type="text" id="tm_name"></div>
+<div class="fg"><label>班名 *</label><input type="text" id="tm_name" oninput="teamOptShow()"></div>
+<div class="fg"><label>塗りの中の文字</label><select id="tm_lbl" onchange="_tmTouch.lbl=true"><option value="week">班名を週ごとに出す（ふつうの班）</option><option value="one">つながった所をまとめて、真ん中に1つ</option><option value="none">文字を出さない</option></select></div>
+<label class="tm-off"><input type="checkbox" id="tm_off" onchange="_tmTouch.off=true"><span>休みなど、作業ではない塗り<small>工期の日数と班別売上に数えません</small></span></label>
 <div class="fg"><label>色</label><div class="color-grid" id="tm_colors"></div></div>
 <div class="btns">
 <button class="btn-x" onclick="document.getElementById('teamPop').style.display='none'">キャンセル</button>
@@ -527,7 +534,7 @@ return many(l,'の塗り')+(l.length===1?`（${f(ds[0])}${ds.length>1?'〜'+f(ds
 const F={name:'現場名',days:'土量',amount:'金額',note:'備考',noteColor:'備考の色',completed:'完了',dekidaka:'出来高',billed:'請求済',po:'発注書',estNos:'見積番号',deki:'出来高金額'};
 l=a.tasks.filter(t=>!eqv(b.tasks.find(u=>u.id===t.id),t));
 if(l.length){const u=b.tasks.find(x=>x.id===l[0].id),k=[...new Set([...Object.keys(u),...Object.keys(l[0])])].filter(k=>!eqv(u[k],l[0][k]));return many(l,'の'+(F[k[0]]||'内容'));}
-if(!eqv(a.teams,b.teams))return '班の名前・色';
+if(!eqv(a.teams,b.teams))return '班の設定';
 if(!eqv(a.companyHolidays,b.companyHolidays))return '休日';
 return '表の設定';
 }
@@ -719,7 +726,8 @@ function ymLabel(m,withY){const [y,x]=m.split('-');return (withY?y+'年':'')+par
 function addYm(m,n){const [y,x]=m.split('-').map(Number),k=y*12+x-1+n;return Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');}
 function salesInfo(t){
 const bars=D.bars[t.id]||{},by={},all={};let days=0;
-Object.keys(bars).forEach(ds=>{const m=ds.slice(0,7),k=D.teams.some(x=>x.id===bars[ds])?bars[ds]:'';
+const off=new Set(D.teams.filter(teamOff).map(x=>x.id));
+Object.keys(bars).forEach(ds=>{if(off.has(bars[ds]))return;const m=ds.slice(0,7),k=D.teams.some(x=>x.id===bars[ds])?bars[ds]:'';
 (by[m]=by[m]||{})[k]=(by[m][k]||0)+1;all[k]=(all[k]||0)+1;days++;});
 const months=Object.keys(by).sort(),deki={};
 Object.keys(t.deki||{}).forEach(m=>{const v=yen(t.deki[m]);if(v)deki[m]=v;});
@@ -742,7 +750,7 @@ const infos=D.tasks.map(salesInfo);
 const cell={};   // 'team|month' -> [{...}]
 infos.forEach(o=>o.parts.forEach(p=>{(cell[p.team+'|'+p.m]=cell[p.team+'|'+p.m]||[]).push(Object.assign({name:o.t.name},p));}));
 const sum=a=>(a||[]).reduce((x,p)=>x+p.v,0);
-const rows=D.teams.map(t=>({id:t.id,name:t.name,color:t.color}));
+const rows=D.teams.filter(t=>!teamOff(t)).map(t=>({id:t.id,name:t.name,color:t.color}));
 if(ms.some(m=>cell['|'+m]))rows.push({id:'',name:'班なし',color:'#ccc'});
 const yr=(m,i)=>i===0||m.endsWith('-01');
 let h='<div class="sl-scroll"><table class="sl-t"><thead><tr><th class="sl-n">班</th>'+ms.map((m,i)=>`<th>${ymLabel(m,yr(m,i))}</th>`).join('')+'<th>計</th></tr></thead><tbody>';
@@ -770,7 +778,7 @@ h+=`<div class="sl-c${o.hasDeki?'':' wait'}"><div class="sl-cn">${escAttr(o.t.na
 const noAmt=infos.filter(o=>!o.amount&&!o.hasDeki&&inR(o)&&!o.span),noBar=infos.filter(o=>!o.days&&!o.hasDeki&&o.amount&&!o.t.billed);
 if(noAmt.length)h+=`<div class="sl-note">金額が空で表に入っていない現場：${noAmt.map(o=>escAttr(o.t.name)).join('、')}</div>`;
 if(noBar.length)h+=`<div class="sl-note">日程をまだ塗っていない現場：${noBar.length}件（${fmtMan(noBar.reduce((a,o)=>a+o.amount,0))}万円）— ${noBar.map(o=>escAttr(o.t.name)).join('、')}</div>`;
-h+='<div class="sl-note sl-how">塗りが1つの月に収まる現場は受注金額をその月に全額。班が複数の現場は塗った日数で割っています。数字を押すと内訳が出ます。</div>';
+h+='<div class="sl-note sl-how">塗りが1つの月に収まる現場は受注金額をその月に全額。班が複数の現場は塗った日数で割っています。休みの塗りは数えません。数字を押すと内訳が出ます。</div>';
 document.getElementById('slBody').innerHTML=h;
 }
 /* 入力のあと描き直しても、次に移った入力欄からカーソルが外れないようにする */
@@ -877,7 +885,7 @@ while(i<days.length){
 const tid=bars[days[i].ds];if(!tid){i++;continue;}
 let j=i+1;while(j<days.length&&bars[days[j].ds]===tid&&(days[j].dow!==1||j-i<3))j++;
 const team=D.teams.find(t=>t.id===tid);
-if(team&&team.name){
+if(team&&team.name&&teamLbl(team)==='week'){
 /* 全角=1・半角=0.6 で幅を見積もる */
 const wd=t=>[...t].reduce((a,c)=>a+(/[\x20-\x7e]/.test(c)?.6:1),0)+.3;
 const n=j-i,name=String(team.name).trim(),txt=dayW*n/wd(name)>=(dayW<20?7:10)?name:shortTeam(name);
@@ -885,6 +893,32 @@ out[days[i].ds]=`<div class="bar-l${n===1?' one':''}" style="width:${n*100}%;--r
 }
 i=j;
 }
+return out;
+}
+/* ★「まとめて1つ」の班：上下左右につながった塗りを1かたまりとして、その中の一番広い四角の真ん中に1つだけ書く。
+   間が日曜・祝日・会社の休みだけのときは、つながっているとみなす */
+function blockLabels(rows,months){
+const out={},days=[].concat(...months.map(m=>m.days)),R=rows.length,C=days.length;
+D.teams.filter(t=>t.name&&teamLbl(t)==='one').forEach(team=>{
+const on=rows.map(t=>{const b=D.bars[t.id]||{};return days.map(d=>b[d.ds]===team.id);}),seen=on.map(r=>r.map(()=>false));
+const side=(r,c,s)=>{let k=c+s;while(k>=0&&k<C&&!on[r][k]&&!(D.bars[rows[r].id]||{})[days[k].ds]&&(days[k].sun||days[k].hol||days[k].chol))k+=s;return k>=0&&k<C&&on[r][k]?k:-1;};
+for(let r0=0;r0<R;r0++)for(let c0=0;c0<C;c0++){
+if(!on[r0][c0]||seen[r0][c0])continue;
+const cells=[],st=[[r0,c0]];seen[r0][c0]=true;
+const go=(r,c)=>{if(!seen[r][c]){seen[r][c]=true;st.push([r,c]);}};
+while(st.length){const [r,c]=st.pop();cells.push([r,c]);
+if(r>0&&on[r-1][c])go(r-1,c);if(r<R-1&&on[r+1][c])go(r+1,c);
+[-1,1].forEach(s=>{const k=side(r,c,s);if(k>=0)go(r,k);});}
+/* かたまりの中の一番広い四角 */
+const inC=new Set(cells.map(x=>x[0]*C+x[1])),up=new Array(C).fill(0);let best={a:0};
+for(let r=Math.min(...cells.map(x=>x[0]));r<=Math.max(...cells.map(x=>x[0]));r++){
+for(let c=0;c<C;c++)up[c]=inC.has(r*C+c)?up[c]+1:0;
+for(let c=0;c<C;c++){let h=up[c];for(let k=c;k<C&&up[k]>0;k++){h=Math.min(h,up[k]);const a=h*(k-c+1);if(a>best.a)best={a,r:r-h+1,c,h,w:k-c+1};}}
+}
+const name=String(team.name).trim(),len=[...name].reduce((a,c)=>a+(/[\x20-\x7e]/.test(c)?.6:1),0)+.4;
+out[rows[best.r].id+'|'+days[best.c].ds]=`<div class="bar-l blk" style="width:${best.w*100}%;height:calc(${best.h*100}% + ${best.h-1}px);--r:${(best.w/len).toFixed(3)};--h:${best.h};color:${/^#[0-9a-f]{6}$/i.test(team.color)?inkOn(team.color):'#000'}"><span style="background:${team.color}">${escAttr(name)}</span></div>`;
+}
+});
 return out;
 }
 function render(){
@@ -941,8 +975,10 @@ ${poShow?`<th class="left-hdr" data-col="po" style="min-width:${pw}px" title="�
 months.forEach(mo=>{mo.days.forEach(d=>{const cls=d.today?' today':d.sun||d.hol||d.chol?' sun':d.sat?' sat':'';h+=`<th class="day-num${cls}">${d.d}</th>`;});});h+='</tr>';
 h+='<tr><th colspan="'+nLeft+'" class="top-left" style="font-size:8px"></th>';
 months.forEach(mo=>{mo.days.forEach(d=>{const cls=d.sun||d.hol||d.chol?' sun':d.sat?' sat':'';h+=`<th class="dow${cls}">${DOW[d.dow]}</th>`;});});h+='</tr></thead><tbody>';
+const offIds=new Set(D.teams.filter(teamOff).map(t=>t.id));
+const oneLab=blockLabels(active,months);
 active.forEach(task=>{
-const paintedDays=Object.keys(D.bars[task.id]||{}).length;
+const paintedDays=Object.values(D.bars[task.id]||{}).filter(k=>!offIds.has(k)).length;
 const nameClass=task.completed?'s-done':(task.dekidaka?'s-deki':'');
 const nameInlineColor=task.completed?`color:${sc.completed}`:(task.dekidaka?`color:${sc.dekidaka}`:'');
 const nameStyle=nameInlineColor?`${nameInlineColor};font-weight:700`:'';
@@ -966,7 +1002,7 @@ h+=`<td class="task-amount" onclick="inlineEdit('${task.id}','amount',this)" sty
 h+=`<td class="task-kouki">${paintedDays||''}</td>`;
 h+=`<td class="task-note" onclick="inlineEdit('${task.id}','note',this)" style="cursor:pointer${noteStyle(task)}" title="${escAttr(task.note)}">${task.note||''}</td>`;
 const lab=barLabels(D.bars[task.id]||{},months,printing?16:w.day);
-months.forEach(mo=>{mo.days.forEach(d=>{const bars=D.bars[task.id]||{};const tid=bars[d.ds];const team=tid?D.teams.find(t=>t.id===tid):null;const cls=d.sun||d.hol||d.chol?' sun':d.sat?' sat':'';const isSun=d.sun?1:0;h+=`<td class="day${cls}" data-tid="${task.id}" data-ds="${d.ds}" data-sun="${isSun}"${team?` title="${escAttr(team.name)}"`:''}>${team?'<div class="bar" style="background:'+team.color+'"></div>'+(lab[d.ds]||''):''}</td>`;});});
+months.forEach(mo=>{mo.days.forEach(d=>{const bars=D.bars[task.id]||{};const tid=bars[d.ds];const team=tid?D.teams.find(t=>t.id===tid):null;const cls=d.sun||d.hol||d.chol?' sun':d.sat?' sat':'';const isSun=d.sun?1:0;h+=`<td class="day${cls}" data-tid="${task.id}" data-ds="${d.ds}" data-sun="${isSun}"${team?` title="${escAttr(team.name)}"`:''}>${team?'<div class="bar" style="background:'+team.color+'"></div>'+(lab[d.ds]||'')+(oneLab[task.id+'|'+d.ds]||''):''}</td>`;});});
 h+='</tr>';
 });
 if(!active.length){const td=months.reduce((a,m)=>a+m.days.length,0);h+=`<tr><td colspan="${nLeft+td}" style="text-align:center;padding:20px;color:#aaa;cursor:pointer" onclick="addTask()">＋ 現場を追加</td></tr>`;}
@@ -1359,9 +1395,25 @@ el.textContent='';el.appendChild(wrap);
 inp.focus();inp.select();
 if(field==='note'){pal=openNotePal(t,inp,finish);document.addEventListener('pointerdown',outside,true);}
 }
+/* ★班ごとの設定（2026-12-25）。t.lbl＝塗りの中の文字（week/one/none）、t.off＝作業ではない（休みなど）。
+   設定していない班は名前で決める：「休」で始まれば まとめて1つ・作業に数えない */
+function isRest(n){return /^\s*(休|お?盆休|正月休|年末年始)/.test(n||'');}
+function teamLbl(t){return ['week','one','none'].includes(t.lbl)?t.lbl:(isRest(t.name)?'one':'week');}
+function teamOff(t){return typeof t.off==='boolean'?t.off:isRest(t.name);}
+let _tmTouch={};
+function teamOptShow(){
+const t=Object.assign({},D.teams.find(x=>x.id===editingTeamId)||{},{name:document.getElementById('tm_name').value});
+if(!_tmTouch.lbl)document.getElementById('tm_lbl').value=teamLbl(t);
+if(!_tmTouch.off)document.getElementById('tm_off').checked=teamOff(t);
+}
+function teamOptSave(t){
+if(_tmTouch.lbl)t.lbl=document.getElementById('tm_lbl').value;
+if(_tmTouch.off)t.off=document.getElementById('tm_off').checked;
+return t;
+}
 let editingTeamId=null,selectedColor=COLORS[0];
-function addTeam(){editingTeamId=null;document.getElementById('tm_name').value='';selectedColor=nextTeamColor();renderColorPicker();document.getElementById('tm_del').innerHTML='';document.getElementById('teamPop').style.display='flex';}
-function editTeam(id){const t=D.teams.find(t=>t.id===id);if(!t)return;editingTeamId=id;document.getElementById('tm_name').value=t.name;selectedColor=t.color;renderColorPicker();document.getElementById('tm_del').innerHTML=`<button onclick="delTeam('${id}')" style="background:none;border:none;color:#c62828;cursor:pointer;font-size:12px;padding:8px">🗑️ 削除</button>`;document.getElementById('teamPop').style.display='flex';}
+function addTeam(){editingTeamId=null;document.getElementById('tm_name').value='';_tmTouch={};teamOptShow();selectedColor=nextTeamColor();renderColorPicker();document.getElementById('tm_del').innerHTML='';document.getElementById('teamPop').style.display='flex';}
+function editTeam(id){const t=D.teams.find(t=>t.id===id);if(!t)return;editingTeamId=id;document.getElementById('tm_name').value=t.name;_tmTouch={};teamOptShow();selectedColor=t.color;renderColorPicker();document.getElementById('tm_del').innerHTML=`<button onclick="delTeam('${id}')" style="background:none;border:none;color:#c62828;cursor:pointer;font-size:12px;padding:8px">🗑️ 削除</button>`;document.getElementById('teamPop').style.display='flex';}
 /* 見た目の色の差（Lab）。新しい班には、今ある班のどれからも一番離れた色を最初に選ぶ */
 function labOf(c){
 const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));
@@ -1387,7 +1439,7 @@ el.innerHTML=COLORS.map(c=>cell(c)).join('')+(own?cell(selectedColor,'今の色'
 +`<label class="tm-more">ほかの色…<input type="color" value="${own?selectedColor:COLORS[0]}"></label>`;
 el.querySelector('input').onchange=e=>{selectedColor=e.target.value;renderColorPicker();};
 }
-function saveTeam(){const name=document.getElementById('tm_name').value.trim();if(!name){alert('班名を入力');return;}if(editingTeamId){const t=D.teams.find(t=>t.id===editingTeamId);if(t){t.name=name;t.color=selectedColor;}}else{D.teams.push({id:uid(),name,color:selectedColor});}sv();renderLegend();render();document.getElementById('teamPop').style.display='none';}
+function saveTeam(){const name=document.getElementById('tm_name').value.trim();if(!name){alert('班名を入力');return;}if(editingTeamId){const t=D.teams.find(t=>t.id===editingTeamId);if(t){t.name=name;t.color=selectedColor;teamOptSave(t);}}else{D.teams.push(teamOptSave({id:uid(),name,color:selectedColor}));}sv();renderLegend();render();document.getElementById('teamPop').style.display='none';}
 function delTeam(id){if(!confirm('削除しますか？'))return;D.teams=D.teams.filter(t=>t.id!==id);Object.keys(D.bars).forEach(tid=>{Object.keys(D.bars[tid]).forEach(ds=>{if(D.bars[tid][ds]===id)delete D.bars[tid][ds];});});sv();renderLegend();render();document.getElementById('teamPop').style.display='none';}
 function openColPop(){
 const w=getCW();const sc=getSC();
