@@ -57,6 +57,7 @@ body{font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:va
 .sch-table td.task-name:hover{background:#e3f2fd}
 .sch-table td.task-days{position:sticky;left:180px;z-index:5;background:#fff;min-width:55px;font-size:12px;padding:2px 4px;text-align:right}
 .sch-table td.task-amount{position:sticky;left:235px;z-index:5;background:#fff;min-width:60px;font-size:12px;padding:2px 4px;text-align:right}
+.sch-table td.task-dump,.sch-table td.task-crew{position:sticky;left:295px;z-index:5;background:#fff;font-size:12px;padding:2px 3px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 .sch-table td.task-kouki{position:sticky;left:295px;z-index:5;background:#fff;min-width:35px;font-size:13px;font-weight:700;color:var(--nav)}
 .sch-table td.task-note{position:sticky;left:330px;z-index:5;background:#fff;min-width:100px;max-width:100px;font-size:12px;text-align:left;padding:2px 6px;border-right:2px solid #999;overflow:hidden;text-overflow:ellipsis}
 .sch-table td.day{width:28px;min-width:28px;height:30px;cursor:crosshair;padding:0;position:relative}
@@ -142,7 +143,7 @@ body{font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:va
 /* 範囲選択印刷モード */
 .sch-wrap.sel-mode,.sch-wrap.sel-mode td,.sch-wrap.sel-mode th{cursor:cell!important}
 .sch-table td.day.sel-hi::after{content:'';position:absolute;inset:0;background:rgba(230,81,0,.35);pointer-events:none;z-index:2}
-.sch-table td.task-est.sel-hi,.sch-table td.task-po.sel-hi,.sch-table td.task-name.sel-hi,.sch-table td.task-days.sel-hi,.sch-table td.task-amount.sel-hi,.sch-table td.task-kouki.sel-hi,.sch-table td.task-note.sel-hi{background:#ffe0cc!important}
+.sch-table td.task-est.sel-hi,.sch-table td.task-po.sel-hi,.sch-table td.task-name.sel-hi,.sch-table td.task-days.sel-hi,.sch-table td.task-amount.sel-hi,.sch-table td.task-dump.sel-hi,.sch-table td.task-crew.sel-hi,.sch-table td.task-kouki.sel-hi,.sch-table td.task-note.sel-hi{background:#ffe0cc!important}
 .col-resizer{position:absolute;top:0;right:0;bottom:0;width:8px;cursor:col-resize;z-index:11;background:transparent;border-right:2px solid transparent}
 .col-resizer:hover{background:rgba(255,235,59,.4);border-right-color:#ffeb3b}
 .col-resizer.dragging{background:rgba(255,235,59,.7);border-right-color:#ffeb3b}
@@ -184,7 +185,7 @@ body{font-family:-apple-system,'Hiragino Sans','Meiryo',sans-serif;background:va
 body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 .sch-table th,.sch-table td{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 .sch-table th{position:static!important}
-.sch-table td.task-est,.sch-table td.task-name,.sch-table td.task-days,.sch-table td.task-amount,.sch-table td.task-kouki,.sch-table td.task-note{position:static!important}
+.sch-table td.task-est,.sch-table td.task-name,.sch-table td.task-days,.sch-table td.task-amount,.sch-table td.task-dump,.sch-table td.task-crew,.sch-table td.task-kouki,.sch-table td.task-note{position:static!important}
 /* ★見積番号は名前より1px小さく（下限6px）。幅は中身ぴったり（table の自動の幅に任せる） */
 .sch-table td.task-est{font-size:max(6px,calc(var(--p-fs,8px) - 1px))!important;line-height:1.1!important;padding:0 2px!important;
   min-width:0!important;max-width:none!important;width:auto!important;white-space:nowrap!important}
@@ -200,6 +201,8 @@ body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-
 .sch-table td.task-name{min-width:140px!important;max-width:140px!important;font-size:var(--p-fs,8px)!important}
 .sch-table td.task-days{min-width:45px!important;font-size:var(--p-fs,8px)!important}
 .sch-table td.task-amount{min-width:50px!important;font-size:var(--p-fs,8px)!important}
+.sch-table td.task-dump,.sch-table td.task-crew{min-width:36px!important;max-width:none!important;font-size:var(--p-fs,8px)!important}
+.sch-table th.left-hdr[data-col="dump"],.sch-table th.left-hdr[data-col="crew"]{min-width:36px!important;font-size:9px!important;padding:0 1px!important}
 .sch-table td.task-kouki{min-width:35px!important;font-size:var(--p-fs,8px)!important}
 .sch-table td.task-note{min-width:65px!important;max-width:65px!important;font-size:calc(var(--p-fs,8px) - 1px)!important}
 /* === 請求可能タブ印刷時：グリッドで1ページに最適化 === */
@@ -289,7 +292,11 @@ body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-
 <h3 id="taskPopTitle">現場の追加</h3>
 <div class="fg"><label>現場名 *</label><input type="text" id="tp_name" lang="ja" style="ime-mode:active" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();document.getElementById('tp_days').focus();}"></div>
 <div class="fg"><label>土量（㎥）</label><input type="number" id="tp_days" lang="ja" style="ime-mode:active" placeholder="例: 58" inputmode="decimal" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();document.getElementById('tp_amount').focus();}"></div>
-<div class="fg"><label>金額（万円）</label><input type="number" id="tp_amount" lang="ja" style="ime-mode:active" placeholder="例: 142" inputmode="decimal" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();document.getElementById('tp_note').focus();}"></div>
+<div class="fg"><label>金額（万円）</label><input type="number" id="tp_amount" lang="ja" style="ime-mode:active" placeholder="例: 142" inputmode="decimal" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();document.getElementById('tp_dump').focus();}"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div class="fg"><label>ダンプ（台）</label><input type="text" id="tp_dump" placeholder="例: 2" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();document.getElementById('tp_crew').focus();}"></div>
+<div class="fg"><label>班の人数（人）</label><input type="text" id="tp_crew" placeholder="例: 4" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();document.getElementById('tp_note').focus();}"></div>
+</div>
 <div class="fg"><label>備考</label><input type="text" id="tp_note" lang="ja" style="ime-mode:active" placeholder="例: 3月中旬〜" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();saveTask();}"></div>
 <div class="btns">
 <button class="btn-x" onclick="document.getElementById('taskPop').style.display='none'">キャンセル</button>
@@ -377,6 +384,8 @@ body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-
 <div class="fg"><label>現場名</label><input type="number" id="cw_name" min="80" max="400" step="10"></div>
 <div class="fg"><label>土量</label><input type="number" id="cw_days" min="30" max="200" step="5"></div>
 <div class="fg"><label>金額</label><input type="number" id="cw_amount" min="30" max="200" step="5"></div>
+<div class="fg"><label>ダンプ</label><input type="number" id="cw_dump" min="28" max="120" step="2"></div>
+<div class="fg"><label>人数</label><input type="number" id="cw_crew" min="28" max="120" step="2"></div>
 <div class="fg"><label>工期</label><input type="number" id="cw_kouki" min="25" max="100" step="5"></div>
 <div class="fg"><label>備考</label><input type="number" id="cw_note" min="50" max="300" step="10"></div>
 <div class="fg"><label>日セル幅</label><input type="number" id="cw_day" min="16" max="50" step="2"></div>
@@ -412,8 +421,8 @@ const COLORS=['#e01020','#1e88e5','#2e9e3f','#ffd600','#8e24aa','#ff8c00','#00d0
 const DOW=['日','月','火','水','木','金','土'];
 const uid=()=>'_'+Math.random().toString(36).slice(2,10);
 let D={info:{},teams:[],tasks:[],bars:{},companyHolidays:[]};
-const defCW={name:180,days:55,amount:60,kouki:35,note:100,day:28};
-const minCW={name:80,days:30,amount:30,kouki:25,note:50,day:16};
+const defCW={name:180,days:55,amount:60,dump:44,crew:40,kouki:35,note:100,day:28};
+const minCW={name:80,days:30,amount:30,dump:28,crew:28,kouki:25,note:50,day:16};
 function getCW(){return Object.assign({},defCW,D.colWidths||{});}
 const defSC={completed:'#e53935',dekidaka:'#1565c0'};
 function getSC(){return Object.assign({},defSC,D.statusColors||{});}
@@ -531,7 +540,7 @@ l=a.tasks.filter(t=>!eqv(b.bars[t.id]||{},a.bars[t.id]||{}));
 if(l.length){const x=b.bars[l[0].id]||{},y=a.bars[l[0].id]||{};
 const ds=[...new Set([...Object.keys(x),...Object.keys(y)])].filter(d=>x[d]!==y[d]).sort(),f=d=>parseInt(d.slice(5,7))+'/'+parseInt(d.slice(8));
 return many(l,'の塗り')+(l.length===1?`（${f(ds[0])}${ds.length>1?'〜'+f(ds[ds.length-1]):''}）`:'');}
-const F={name:'現場名',days:'土量',amount:'金額',note:'備考',noteColor:'備考の色',completed:'完了',dekidaka:'出来高',billed:'請求済',po:'発注書',estNos:'見積番号',deki:'出来高金額'};
+const F={name:'現場名',days:'土量',amount:'金額',note:'備考',noteColor:'備考の色',completed:'完了',dekidaka:'出来高',billed:'請求済',po:'発注書',dump:'ダンプ',crew:'人数',estNos:'見積番号',deki:'出来高金額'};
 l=a.tasks.filter(t=>!eqv(b.tasks.find(u=>u.id===t.id),t));
 if(l.length){const u=b.tasks.find(x=>x.id===l[0].id),k=[...new Set([...Object.keys(u),...Object.keys(l[0])])].filter(k=>!eqv(u[k],l[0][k]));return many(l,'の'+(F[k[0]]||'内容'));}
 if(!eqv(a.teams,b.teams))return '班の設定';
@@ -960,8 +969,10 @@ const ew=estShow?estColW(estStrs,10,estLabel):0;
 const poShow=!printing;
 const pw=poShow?PO_W:0;
 if(ew!==_estW||pw!==_poW){_estW=ew;_poW=pw;applyCW();}
-const nLeft=5+(estShow?1:0)+(poShow?1:0);
-const totalLeft=ew+pw+w.name+w.days+w.amount+w.kouki+w.note;
+/* ★ダンプ・人数。画面では常に出す。印刷ではどれか1つでも入っているときだけ */
+const cntShow=!printing||active.some(t=>cntVal(t.dump)||cntVal(t.crew));
+const nLeft=5+(cntShow?2:0)+(estShow?1:0)+(poShow?1:0);
+const totalLeft=ew+pw+w.name+w.days+w.amount+(cntShow?w.dump+w.crew:0)+w.kouki+w.note;
 let h='<thead><tr><th colspan="'+nLeft+'" class="top-left" style="min-width:'+totalLeft+'px"></th>';
 months.forEach(mo=>{h+=`<th class="month-hdr" colspan="${mo.days.length}">${mo.label}</th>`;});h+='</tr>';
 h+=`<tr>
@@ -970,6 +981,8 @@ ${poShow?`<th class="left-hdr" data-col="po" style="min-width:${pw}px" title="�
 <th class="left-hdr" data-col="name" style="min-width:${w.name}px">現場名<div class="col-resizer" data-col="name"></div></th>
 <th class="left-hdr" data-col="days" style="min-width:${w.days}px">土量<div class="col-resizer" data-col="days"></div></th>
 <th class="left-hdr" data-col="amount" style="min-width:${w.amount}px">金額<div class="col-resizer" data-col="amount"></div></th>
+${cntShow?`<th class="left-hdr" data-col="dump" style="min-width:${w.dump}px" title="ダンプの台数">ダンプ<div class="col-resizer" data-col="dump"></div></th>
+<th class="left-hdr" data-col="crew" style="min-width:${w.crew}px" title="班の人数">人数<div class="col-resizer" data-col="crew"></div></th>`:''}
 <th class="left-hdr" data-col="kouki" style="min-width:${w.kouki}px">工期<div class="col-resizer" data-col="kouki"></div></th>
 <th class="left-hdr" data-col="note" style="min-width:${w.note}px">備考<div class="col-resizer" data-col="note"></div></th>`;
 months.forEach(mo=>{mo.days.forEach(d=>{const cls=d.today?' today':d.sun||d.hol||d.chol?' sun':d.sat?' sat':'';h+=`<th class="day-num${cls}">${d.d}</th>`;});});h+='</tr>';
@@ -999,6 +1012,7 @@ h+=`<button class="btn-del" onclick="event.stopPropagation();delTask('${task.id}
 h+=`</span></td>`;
 h+=`<td class="task-days" onclick="inlineEdit('${task.id}','days',this)" style="cursor:pointer">${task.days?task.days+'㎥':''}</td>`;
 h+=`<td class="task-amount" onclick="inlineEdit('${task.id}','amount',this)" style="cursor:pointer">${task.amount?task.amount+'万':''}</td>`;
+if(cntShow)[['dump','台'],['crew','人']].forEach(([f,u])=>{h+=`<td class="task-${f}" onclick="inlineEdit('${task.id}','${f}',this)" style="cursor:pointer" title="${escAttr(task[f])}">${cntTxt(task[f],u)}</td>`;});
 h+=`<td class="task-kouki">${paintedDays||''}</td>`;
 h+=`<td class="task-note" onclick="inlineEdit('${task.id}','note',this)" style="cursor:pointer${noteStyle(task)}" title="${escAttr(task.note)}">${task.note||''}</td>`;
 const lab=barLabels(D.bars[task.id]||{},months,printing?16:w.day);
@@ -1075,7 +1089,7 @@ D.colWidths[resizeState.col]=nw;
 applyCW();
 const th=document.querySelector(`th.left-hdr[data-col="${resizeState.col}"]`);
 if(th)th.style.minWidth=nw+'px';
-document.querySelectorAll('.sch-table th.top-left').forEach(el=>{const w=getCW();el.style.minWidth=(w.name+w.days+w.amount+w.kouki+w.note)+'px';});
+document.querySelectorAll('.sch-table th.top-left').forEach(el=>{const w=getCW();el.style.minWidth=(_estW+_poW+w.name+w.days+w.amount+w.dump+w.crew+w.kouki+w.note)+'px';});
 return;
 }
 if(mDrag){
@@ -1267,7 +1281,7 @@ selRect={r1,r2,d1,d2};
 clearSelHi();
 for(let i=r1;i<=r2;i++){
 rows[i].querySelectorAll('td.day').forEach(c=>{if(c.dataset.ds>=d1&&c.dataset.ds<=d2)c.classList.add('sel-hi');});
-rows[i].querySelectorAll('td.task-est,td.task-po,td.task-name,td.task-days,td.task-amount,td.task-kouki,td.task-note').forEach(c=>c.classList.add('sel-hi'));
+rows[i].querySelectorAll('td.task-est,td.task-po,td.task-name,td.task-days,td.task-amount,td.task-dump,td.task-crew,td.task-kouki,td.task-note').forEach(c=>c.classList.add('sel-hi'));
 }
 }
 function fmtDs(ds){const p=ds.split('-');return parseInt(p[1])+'/'+parseInt(p[2]);}
@@ -1327,7 +1341,8 @@ const rowMM=Math.max(4.2,(pageH-headMM)/nRows);
 const fs0=Math.min(18,Math.max(7,Math.round(rowMM*3.78*0.45)));
 const estStrs=Array.from(document.querySelectorAll('#schTable td.task-est .en:not(.ph)')).map(e=>e.textContent);
 const estMM=estStrs.length?(estColW(estStrs,Math.max(6,fs0-1))-1)/3.78:0;
-const leftMM=89+estMM;/* 左固定列（現場名〜備考）約335px ＋ 見積番号 */
+const cntMM=document.querySelector('#schTable td.task-dump')?Math.max(36,fs0*2+8)*2/3.78:0;   /* ★ダンプ・人数（出るときだけ） */
+const leftMM=89+estMM+cntMM;/* 左固定列（現場名〜備考）約335px ＋ 見積番号 */
 /* 日セル幅：用紙幅を超えると印刷が全体縮小されて下に余白ができるため、必ず収まる幅に */
 const dayMM=Math.max(1.2,Math.min(4.23,(pageW-leftMM-2)/nDays));
 const rowPx=rowMM*3.78,dayPx=dayMM*3.78;
@@ -1358,15 +1373,20 @@ function unbillTask(id){const t=D.tasks.find(t=>t.id===id);if(!t)return;t.billed
 function updateBadge(){const c=D.tasks.filter(t=>(t.completed||t.dekidaka)&&!t.billed).length;document.getElementById('billBadge').textContent=c||'';}
 
 let editingTaskId=null;
-function addTask(){editingTaskId=null;document.getElementById('taskPopTitle').textContent='現場の追加';['tp_name','tp_days','tp_amount','tp_note'].forEach(id=>document.getElementById(id).value='');document.getElementById('tp_del').innerHTML='';document.getElementById('taskPop').style.display='flex';setTimeout(()=>document.getElementById('tp_name').focus(),100);}
-function editTask(id){const t=D.tasks.find(t=>t.id===id);if(!t)return;editingTaskId=id;document.getElementById('taskPopTitle').textContent='現場の編集';document.getElementById('tp_name').value=t.name||'';document.getElementById('tp_days').value=t.days||'';document.getElementById('tp_amount').value=t.amount||'';document.getElementById('tp_note').value=t.note||'';document.getElementById('tp_del').innerHTML=`<button onclick="delTask('${id}')" style="background:none;border:none;color:#c62828;cursor:pointer;font-size:12px;padding:8px">🗑️ この現場を削除</button>`;document.getElementById('taskPop').style.display='flex';setTimeout(()=>document.getElementById('tp_name').focus(),100);}
-function saveTask(){const name=document.getElementById('tp_name').value.trim();if(!name){alert('現場名を入力');return;}if(editingTaskId){const t=D.tasks.find(t=>t.id===editingTaskId);if(t){t.name=name;t.days=document.getElementById('tp_days').value;t.amount=document.getElementById('tp_amount').value;t.note=document.getElementById('tp_note').value;}}else{D.tasks.push({id:uid(),name,days:document.getElementById('tp_days').value,amount:document.getElementById('tp_amount').value,note:document.getElementById('tp_note').value,completed:false,billed:false,dekidaka:false});}svWork();render();document.getElementById('taskPop').style.display='none';}
+function addTask(){editingTaskId=null;document.getElementById('taskPopTitle').textContent='現場の追加';['tp_name','tp_days','tp_amount','tp_dump','tp_crew','tp_note'].forEach(id=>document.getElementById(id).value='');document.getElementById('tp_del').innerHTML='';document.getElementById('taskPop').style.display='flex';setTimeout(()=>document.getElementById('tp_name').focus(),100);}
+function editTask(id){const t=D.tasks.find(t=>t.id===id);if(!t)return;editingTaskId=id;document.getElementById('taskPopTitle').textContent='現場の編集';document.getElementById('tp_name').value=t.name||'';document.getElementById('tp_days').value=t.days||'';document.getElementById('tp_amount').value=t.amount||'';document.getElementById('tp_dump').value=t.dump||'';document.getElementById('tp_crew').value=t.crew||'';document.getElementById('tp_note').value=t.note||'';document.getElementById('tp_del').innerHTML=`<button onclick="delTask('${id}')" style="background:none;border:none;color:#c62828;cursor:pointer;font-size:12px;padding:8px">🗑️ この現場を削除</button>`;document.getElementById('taskPop').style.display='flex';setTimeout(()=>document.getElementById('tp_name').focus(),100);}
+function saveTask(){const name=document.getElementById('tp_name').value.trim();if(!name){alert('現場名を入力');return;}if(editingTaskId){const t=D.tasks.find(t=>t.id===editingTaskId);if(t){t.name=name;t.days=document.getElementById('tp_days').value;t.amount=document.getElementById('tp_amount').value;t.dump=cntVal(document.getElementById('tp_dump').value);t.crew=cntVal(document.getElementById('tp_crew').value);t.note=document.getElementById('tp_note').value;}}else{D.tasks.push({id:uid(),name,days:document.getElementById('tp_days').value,amount:document.getElementById('tp_amount').value,dump:cntVal(document.getElementById('tp_dump').value),crew:cntVal(document.getElementById('tp_crew').value),note:document.getElementById('tp_note').value,completed:false,billed:false,dekidaka:false});}svWork();render();document.getElementById('taskPop').style.display='none';}
 function delTask(id){if(!confirm('削除しますか？'))return;D.tasks=D.tasks.filter(t=>t.id!==id);delete D.bars[id];sv();render();document.getElementById('taskPop').style.display='none';}
+/* ★ダンプの台数（t.dump）・班の人数（t.crew）（2026-12-25）。数字だけなら「台」「人」を付けて出す。
+   「2〜3」「4t×2」のような書き方もできるよう文字で持つ。全角の数字は半角にそろえる */
+function cntVal(v){return String(v||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).trim();}
+function cntTxt(v,u){const x=cntVal(v);return x?escAttr(x)+(/^[\d.]+$/.test(x)?u:''):'';}
 function inlineEdit(taskId,field,el){
 const t=D.tasks.find(t=>t.id===taskId);if(!t)return;
 const cur=t[field]||'';
 const isNum=field==='days'||field==='amount';
 const unit=field==='days'?'㎥':field==='amount'?'万':'';
+const isCnt=field==='dump'||field==='crew';
 const inp=document.createElement('input');
 inp.type=isNum?'number':'text';
 inp.value=cur;
@@ -1379,7 +1399,7 @@ const close=()=>{done=true;if(pal){document.removeEventListener('pointerdown',ou
 /* color: undefined＝色はそのまま、''＝色なし。t は同期で入れ替わることがあるので取り直す */
 const finish=color=>{if(done)return;close();
 const tt=D.tasks.find(x=>x.id===taskId);if(!tt){render();return;}
-const nv=inp.value;let ch=false;
+const nv=isCnt?cntVal(inp.value):inp.value;let ch=false;
 if(nv!==String(cur)){tt[field]=nv;ch=true;}
 if(typeof color==='string'&&color!==(tt.noteColor||'')){if(color)tt.noteColor=color;else delete tt.noteColor;ch=true;}
 if(ch)svWork();render();};
@@ -1447,6 +1467,8 @@ const w=getCW();const sc=getSC();
 document.getElementById('cw_name').value=w.name;
 document.getElementById('cw_days').value=w.days;
 document.getElementById('cw_amount').value=w.amount;
+document.getElementById('cw_dump').value=w.dump;
+document.getElementById('cw_crew').value=w.crew;
 document.getElementById('cw_kouki').value=w.kouki;
 document.getElementById('cw_note').value=w.note;
 document.getElementById('cw_day').value=w.day;
@@ -1455,7 +1477,7 @@ document.getElementById('sc_deki').value=sc.dekidaka;
 document.getElementById('colPop').style.display='flex';
 }
 function saveColWidths(){
-D.colWidths={name:parseInt(document.getElementById('cw_name').value)||defCW.name,days:parseInt(document.getElementById('cw_days').value)||defCW.days,amount:parseInt(document.getElementById('cw_amount').value)||defCW.amount,kouki:parseInt(document.getElementById('cw_kouki').value)||defCW.kouki,note:parseInt(document.getElementById('cw_note').value)||defCW.note,day:parseInt(document.getElementById('cw_day').value)||defCW.day};
+D.colWidths={name:parseInt(document.getElementById('cw_name').value)||defCW.name,days:parseInt(document.getElementById('cw_days').value)||defCW.days,amount:parseInt(document.getElementById('cw_amount').value)||defCW.amount,dump:parseInt(document.getElementById('cw_dump').value)||defCW.dump,crew:parseInt(document.getElementById('cw_crew').value)||defCW.crew,kouki:parseInt(document.getElementById('cw_kouki').value)||defCW.kouki,note:parseInt(document.getElementById('cw_note').value)||defCW.note,day:parseInt(document.getElementById('cw_day').value)||defCW.day};
 D.statusColors={completed:document.getElementById('sc_done').value||defSC.completed,dekidaka:document.getElementById('sc_deki').value||defSC.dekidaka};
 /* CSS変数更新（印刷時にも反映される） */
 document.documentElement.style.setProperty('--c-done',D.statusColors.completed);
@@ -1478,16 +1500,20 @@ const s=document.getElementById('dynStyle')||document.createElement('style');s.i
 .sch-table td.task-name{left:${e}px!important;min-width:${w.name}px!important;max-width:${w.name}px!important}
 .sch-table td.task-days{left:${e+w.name}px!important;min-width:${w.days}px!important}
 .sch-table td.task-amount{left:${e+w.name+w.days}px!important;min-width:${w.amount}px!important}
-.sch-table td.task-kouki{left:${e+w.name+w.days+w.amount}px!important;min-width:${w.kouki}px!important}
-.sch-table td.task-note{left:${e+w.name+w.days+w.amount+w.kouki}px!important;min-width:${w.note}px!important;max-width:${w.note}px!important}
+@media screen{.sch-table td.task-dump{left:${e+w.name+w.days+w.amount}px!important;min-width:${w.dump}px!important;max-width:${w.dump}px!important}
+.sch-table td.task-crew{left:${e+w.name+w.days+w.amount+w.dump}px!important;min-width:${w.crew}px!important;max-width:${w.crew}px!important}}
+.sch-table td.task-kouki{left:${e+w.name+w.days+w.amount+w.dump+w.crew}px!important;min-width:${w.kouki}px!important}
+.sch-table td.task-note{left:${e+w.name+w.days+w.amount+w.dump+w.crew+w.kouki}px!important;min-width:${w.note}px!important;max-width:${w.note}px!important}
 .sch-table td.day{width:${w.day}px!important;min-width:${w.day}px!important}
 .sch-table th.day-num{min-width:${w.day}px!important}
 .sch-table th.left-hdr[data-col="name"]{min-width:${w.name}px!important}
 .sch-table th.left-hdr[data-col="days"]{min-width:${w.days}px!important}
 .sch-table th.left-hdr[data-col="amount"]{min-width:${w.amount}px!important}
+@media screen{.sch-table th.left-hdr[data-col="dump"]{min-width:${w.dump}px!important}}
+@media screen{.sch-table th.left-hdr[data-col="crew"]{min-width:${w.crew}px!important}}
 .sch-table th.left-hdr[data-col="kouki"]{min-width:${w.kouki}px!important}
 .sch-table th.left-hdr[data-col="note"]{min-width:${w.note}px!important}
-.sch-table th.top-left{min-width:${e+w.name+w.days+w.amount+w.kouki+w.note}px!important}`;
+.sch-table th.top-left{min-width:${e+w.name+w.days+w.amount+w.dump+w.crew+w.kouki+w.note}px!important}`;
 if(!s.parentNode)document.head.appendChild(s);
 syncHeaders();
 }
