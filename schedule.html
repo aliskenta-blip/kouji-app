@@ -315,7 +315,7 @@ body{background:#fff!important;-webkit-print-color-adjust:exact!important;print-
 <h3>班の追加・編集</h3>
 <div class="fg"><label>班名 *</label><input type="text" id="tm_name" oninput="teamOptShow()"></div>
 <div class="fg"><label>塗りの中の文字</label><select id="tm_lbl" onchange="_tmTouch.lbl=true"><option value="week">班名を週ごとに出す（ふつうの班）</option><option value="one">つながった所をまとめて、真ん中に1つ</option><option value="none">文字を出さない</option></select></div>
-<label class="tm-off"><input type="checkbox" id="tm_off" onchange="_tmTouch.off=true"><span>休みなど、作業ではない塗り<small>工期の日数と班別売上に数えません</small></span></label>
+<label class="tm-off"><input type="checkbox" id="tm_off" onchange="_tmTouch.off=true"><span>休みなど、作業ではない塗り<small>工期の日数と班別売上に数えません。日曜もドラッグで塗れます</small></span></label>
 <div class="fg"><label>色</label><div class="color-grid" id="tm_colors"></div></div>
 <div class="btns">
 <button class="btn-x" onclick="document.getElementById('teamPop').style.display='none'">キャンセル</button>
@@ -1097,7 +1097,8 @@ const dx=e.clientX-dragState.startX;
 if(dx>5){
 if(!dragState.teamId)return;
 const isSun=td.dataset.sun==='1';
-if(isSun)return;
+/* 日曜は飛ばす。★休みなど「作業ではない塗り」は日曜もそのまま塗る（2026-12-25） */
+if(isSun){const pt=D.teams.find(t=>t.id===dragState.teamId);if(!pt||!teamOff(pt))return;}
 if(!D.bars[tid])D.bars[tid]={};
 D.bars[tid][ds]=dragState.teamId;
 svWork();render();
